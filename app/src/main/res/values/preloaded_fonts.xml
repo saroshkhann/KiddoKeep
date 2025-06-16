@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="preloaded_fonts" translatable="false">
+        <item>@font/akaya_telivigala</item>
+        <item>@font/artifika</item>
+        <item>@font/berkshire_swash</item>
+        <item>@font/beth_ellen</item>
+        <item>@font/coiny</item>
+        <item>@font/cookie</item>
+        <item>@font/fredericka_the_great</item>
+        <item>@font/jacques_francois</item>
+        <item>@font/macondo</item>
+        <item>@font/macondo_swash_caps</item>
+        <item>@font/pacifico</item>
+        <item>@font/sevillana</item>
+        <item>@font/sonsie_one</item>
+        <item>@font/stylish</item>
+    </array>
+</resources>

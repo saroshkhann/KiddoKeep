@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "783075211695",
+    "firebase_url": "https://kiddokeep-default-rtdb.firebaseio.com",
+    "project_id": "kiddokeep",
+    "storage_bucket": "kiddokeep.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:783075211695:android:31250922809aea283e575a",
+        "android_client_info": {
+          "package_name": "com.deepa.kiddokeep"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "783075211695-8dfaa2a46oq6uuao3rmq77oqoupa5ita.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.deepa.kiddokeep",
+            "certificate_hash": "6df75b7c241465b20b882cb41b5e13138ada8981"
+          }
+        },
+        {
+          "client_id": "783075211695-2os1oi2r4o2qlg2m0jn2bl7cp2t85bft.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBESUFHw7Zvs-fle27tdbBkGmTcw9eQ6A0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "783075211695-2os1oi2r4o2qlg2m0jn2bl7cp2t85bft.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
