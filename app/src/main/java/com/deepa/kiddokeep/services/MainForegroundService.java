@@ -124,7 +124,11 @@ public class MainForegroundService extends Service {
 		// 2. Call startForeground IMMEDIATELY.
 		// This tells Android "I am running, don't crash me."
 		// (Note: In your original code, this line was commented out. It MUST be active.)
-		startForeground(1, notification);
+		if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+			startForeground(1, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+		} else {
+			startForeground(1, notification);
+		}
 
 		// 3. NOW check if the user is logged in
 		FirebaseAuth auth = FirebaseAuth.getInstance();
