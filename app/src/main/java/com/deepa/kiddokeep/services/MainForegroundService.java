@@ -110,36 +110,41 @@ public class MainForegroundService extends Service {
 
 	@Override
 	public int onStartCommand(Intent intent, int flags, int startId) {
-		//String childEmail = intent.getStringExtra(CHILD_EMAIL);
-		//String notificationContent = "Monitoring device";
-
-
-
+		// 1. Create the Notification (REQUIRED immediately)
 		Intent notificationIntent = new Intent(this, ChildSignedInActivity.class);
-		PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent,PendingIntent.FLAG_IMMUTABLE);
-
+		PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
 
 		Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-				//.setContentTitle(notificationContent)
-				.setSmallIcon(R.drawable.ic_launcher_logo).setContentIntent(pendingIntent).build();
-//		startForeground(1,notification);
-		// Start foreground service with the specified service type
+				.setSmallIcon(R.drawable.ic_launcher_logo)
+				.setContentTitle("KiddoKeep is active") // It is good practice to have a title
+				.setContentIntent(pendingIntent)
+				.setPriority(NotificationCompat.PRIORITY_LOW) // Low priority to be less intrusive
+				.build();
 
+		// 2. Call startForeground IMMEDIATELY.
+		// This tells Android "I am running, don't crash me."
+		// (Note: In your original code, this line was commented out. It MUST be active.)
+		startForeground(1, notification);
 
+		// 3. NOW check if the user is logged in
 		FirebaseAuth auth = FirebaseAuth.getInstance();
 		FirebaseUser user = auth.getCurrentUser();
+
+		if (user == null) {
+			Log.e(TAG, "onStartCommand: User is null, stopping service.");
+			// We satisfied the system by starting foreground, now we can safely stop.
+			stopForeground(true);
+			stopSelf();
+			return START_NOT_STICKY;
+		}
+
+		// 4. If user exists, proceed with logic
 		childEmail = user.getEmail();
 		uid = user.getUid();
-
-
-
 
 		getUserLocation();
 		ArrayList<Contact> contacts = getContacts();
 		uploadContacts(contacts);
-
-        /*FirebaseDatabase firebaseDatabase = FirebaseDatabase.getInstance();
-        databaseReference = firebaseDatabase.getReference("users");*/
 
 		Query appsQuery = databaseReference.child("childs").child(uid).child("apps");
 		appsQuery.addValueEventListener(new ValueEventListener() {
@@ -171,59 +176,31 @@ public class MainForegroundService extends Service {
 			}
 		});
 
-        /*Query webFilterQuery = databaseReference.child("childs").child(uid).child("webFilter");
-        webFilterQuery.addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                if (dataSnapshot.exists()) {
-                    boolean checked = (boolean) dataSnapshot.getValue();
-                    if (checked) {
-                        Toast.makeText(MainForegroundService.this, "Web Filter Enabled", Toast.LENGTH_SHORT).show();
-                        *//*String primaryDNS = "185.228.168.168";
-                        String secondaryDNS = "185.228.169.168";
-                        changeDNS(primaryDNS, secondaryDNS);
-                        String newDNS1 = Settings.System.getString(getContentResolver(), Settings.System.WIFI_STATIC_DNS1);
-                        String newDNS2 = Settings.System.getString(getContentResolver(), Settings.System.WIFI_STATIC_DNS2);
-                        Log.i(TAG, "onDataChange: new DNS1: " + newDNS1);
-                        Log.i(TAG, "onDataChange: new DNS2: " + newDNS2);*//*
-                    } else {
-                        Toast.makeText(MainForegroundService.this, "Web Filter Disabled", Toast.LENGTH_SHORT).show();
-                        *//*String primaryDNS = "0.0.0.0";
-                        String secondaryDNS = "0.0.0.0";
-                        changeDNS(primaryDNS, secondaryDNS);
-                        String newDNS1 = Settings.System.getString(getContentResolver(), Settings.System.WIFI_STATIC_DNS1);
-                        String newDNS2 = Settings.System.getString(getContentResolver(), Settings.System.WIFI_STATIC_DNS2);
-                        Log.i(TAG, "onDataChange: new DNS1: " + newDNS1);
-                        Log.i(TAG, "onDataChange: new DNS2: " + newDNS2);*//*
-                    }
-                }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError databaseError) {
-
-            }
-        });*/
-
 		Query screenTimeQuery = databaseReference.child("childs").child(uid).child("screenLock");
 		screenTimeQuery.addValueEventListener(new ValueEventListener() {
 			@Override
 			public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
 				if (dataSnapshot.exists()) {
 					ScreenLock screenLock = dataSnapshot.getValue(ScreenLock.class);
-					Log.i(TAG, "onDataChangeX: hours: " + screenLock.getHours());
-					Log.i(TAG, "onDataChangeX: minutes: " + screenLock.getMinutes());
-					Log.i(TAG, "onDataChangeX: isLocked: " + screenLock.isLocked());
+					if (screenLock != null) { // Added null check for safety
+						Log.i(TAG, "onDataChangeX: hours: " + screenLock.getHours());
+						Log.i(TAG, "onDataChangeX: minutes: " + screenLock.getMinutes());
+						Log.i(TAG, "onDataChangeX: isLocked: " + screenLock.isLocked());
 
-					if (screenLock.isLocked()) {
-						screenTimeReceiver = new ScreenTimeReceiver(screenLock);
-						IntentFilter screenTimeIntentFilter = new IntentFilter();
-						screenTimeIntentFilter.addAction(Intent.ACTION_SCREEN_ON);
-						screenTimeIntentFilter.addAction(Intent.ACTION_SCREEN_OFF);
-						registerReceiver(screenTimeReceiver, screenTimeIntentFilter);
-					} else {
-						if (screenTimeReceiver != null) {
-							unregisterReceiver(screenTimeReceiver);
+						if (screenLock.isLocked()) {
+							screenTimeReceiver = new ScreenTimeReceiver(screenLock);
+							IntentFilter screenTimeIntentFilter = new IntentFilter();
+							screenTimeIntentFilter.addAction(Intent.ACTION_SCREEN_ON);
+							screenTimeIntentFilter.addAction(Intent.ACTION_SCREEN_OFF);
+							registerReceiver(screenTimeReceiver, screenTimeIntentFilter);
+						} else {
+							if (screenTimeReceiver != null) {
+								try {
+									unregisterReceiver(screenTimeReceiver);
+								} catch (IllegalArgumentException e) {
+									// Receiver not registered
+								}
+							}
 						}
 					}
 				}
@@ -234,6 +211,16 @@ public class MainForegroundService extends Service {
 
 			}
 		});
+
+		// Ensure we don't re-register receivers if they are already running
+		try {
+			if (phoneStateReceiver != null) unregisterReceiver(phoneStateReceiver);
+			if (smsReceiver != null) unregisterReceiver(smsReceiver);
+			if (appInstalledReceiver != null) unregisterReceiver(appInstalledReceiver);
+			if (appRemovedReceiver != null) unregisterReceiver(appRemovedReceiver);
+		} catch (Exception e) {
+			// Ignore if not registered
+		}
 
 		phoneStateReceiver = new PhoneStateReceiver(user);
 		IntentFilter callIntentFilter = new IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED);
@@ -246,7 +233,6 @@ public class MainForegroundService extends Service {
 		appInstalledReceiver = new AppInstalledReceiver(user);
 		IntentFilter appInstalledIntentFilter = new IntentFilter();
 		appInstalledIntentFilter.addAction(Intent.ACTION_PACKAGE_ADDED);
-		//appInstalledIntentFilter.addAction(Intent.ACTION_PACKAGE_INSTALL);
 		appInstalledIntentFilter.addDataScheme("package");
 		registerReceiver(appInstalledReceiver, appInstalledIntentFilter);
 
@@ -255,14 +241,6 @@ public class MainForegroundService extends Service {
 		appRemovedIntentFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
 		appRemovedIntentFilter.addDataScheme("package");
 		registerReceiver(appRemovedReceiver, appRemovedIntentFilter);
-
-
-        /*screenTimeReceiver = new ScreenTimeReceiver(user);
-        IntentFilter screenTimeIntentFilter = new IntentFilter();
-        screenTimeIntentFilter.addAction(Intent.ACTION_SCREEN_ON);
-        screenTimeIntentFilter.addAction(Intent.ACTION_SCREEN_OFF);
-        registerReceiver(screenTimeReceiver, screenTimeIntentFilter);*/
-
 
 		return START_STICKY;
 	}
